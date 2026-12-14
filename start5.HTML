@@ -1,0 +1,365 @@
+cat << 'EOF' > start.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Tab</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --card-border: #262b36;
+      --text: #e6e9ef;
+      --muted: #8b949e;
+      --accent: #4f8cff;
+      --flip-bg: #222630;
+      --flip-line: #111318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .top-bar { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 960px) { .top-bar { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 18px 20px; }
+    .clock-card { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .flip-clock { display: flex; align-items: center; gap: 8px; }
+    .flip-unit {
+      position: relative;
+      background: var(--flip-bg);
+      border: 1px solid #303644;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 2.3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      user-select: none;
+    }
+    .flip-unit::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--flip-line); }
+    .flip-sep { font-size: 2rem; font-weight: 700; color: var(--muted); }
+    .ampm { font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-left: 4px; align-self: flex-end; padding-bottom: 6px; }
+    .date-line { font-size: 0.9rem; color: var(--muted); }
+    .center-card { display: flex; flex-direction: column; gap: 12px; }
+    .search-form { display: flex; gap: 8px; }
+    .search-form input {
+      flex: 1; background: var(--bg); border: 1px solid var(--card-border);
+      border-radius: 10px; padding: 12px 16px; color: var(--text); font-size: 1rem; outline: none;
+    }
+    .search-form input:focus { border-color: var(--accent); }
+    .quick-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quick-links a {
+      text-decoration: none; color: var(--text); background: var(--flip-bg);
+      border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem;
+    }
+    .quick-links a:hover { border-color: var(--accent); }
+    .weather-strip { display: grid; grid-template-columns: 230px 1fr 1fr; gap: 20px; align-items: stretch; }
+    @media (max-width: 1180px) { .weather-strip { grid-template-columns: 1fr; } }
+    .weather-current {
+      display: flex; flex-direction: column; justify-content: center; gap: 6px;
+      padding-right: 16px; border-right: 1px solid var(--card-border);
+    }
+    @media (max-width: 1180px) {
+      .weather-current { border-right: none; border-bottom: 1px solid var(--card-border); padding-bottom: 14px; padding-right: 0; }
+    }
+    .weather-main { display: flex; align-items: center; gap: 12px; }
+    .weather-temp { font-size: 2.3rem; font-weight: 700; }
+    .weather-desc { font-size: 0.95rem; color: var(--text); font-weight: 500; }
+    .weather-meta { font-size: 0.82rem; color: var(--muted); }
+    .weather-subpanel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .subpanel-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 600; }
+    .hourly-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .hourly-row { grid-template-columns: repeat(3, 1fr); } }
+    .hour-box, .day-box {
+      background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px;
+      padding: 8px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .hour-time { font-size: 0.78rem; color: var(--muted); }
+    .hour-temp { font-size: 0.95rem; font-weight: 600; }
+    .hour-pop, .day-pop { font-size: 0.72rem; color: var(--accent); min-height: 14px; }
+    .daily-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .daily-row { grid-template-columns: repeat(2, 1fr); } }
+    .day-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .day-temps { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+    .day-hi { font-weight: 600; color: var(--text); }
+    .day-lo { color: var(--muted); margin-left: 4px; }
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-header h2 { font-size: 1rem; font-weight: 600; }
+    .section-header select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--card-border);
+      border-radius: 8px; padding: 4px 10px; font-size: 0.85rem;
+    }
+    .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #14171d; }
+    .calendar-wrap iframe { width: 100%; height: 100%; border: 0; filter: invert(0.89) hue-rotate(180deg) contrast(0.95); }
+    .feed-list {
+      list-style: none; display: flex; flex-direction: column; gap: 10px;
+      max-height: 500px; overflow-y: auto; padding-right: 4px;
+    }
+    .feed-item { padding: 10px 12px; background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; }
+    .feed-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: block; }
+    .feed-item a:hover { color: var(--accent); }
+    .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="card clock-card">
+      <div class="flip-clock">
+        <div class="flip-unit" id="hours">12</div>
+        <span class="flip-sep">:</span>
+        <div class="flip-unit" id="minutes">00</div>
+        <span class="flip-sep">:</span>
+        <div class="flip-unit" id="seconds">00</div>
+        <span class="ampm" id="ampm">AM</span>
+      </div>
+      <div class="date-line" id="dateLine">Loading date...</div>
+    </div>
+
+    <div class="card center-card">
+      <form class="search-form" action="https://duckduckgo.com/" method="get">
+        <input type="text" name="q" placeholder="Search DuckDuckGo..." autofocus />
+      </form>
+      <div class="quick-links">
+        <a href="https://mail.google.com">Gmail</a>
+        <a href="https://calendar.google.com">Calendar</a>
+        <a href="https://feedly.com">Feedly</a>
+        <a href="https://music.youtube.com">YouTube Music</a>
+        <a href="https://drive.google.com">Drive</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card weather-strip">
+    <div class="weather-current">
+      <div class="weather-main">
+        <span id="wIcon"></span>
+        <span class="weather-temp" id="wTemp">--°</span>
+      </div>
+      <div class="weather-desc" id="wDesc">Loading weather...</div>
+      <div class="weather-meta" id="wMeta">Fort Lauderdale, FL</div>
+    </div>
+
+    <div class="weather-subpanel">
+      <div class="subpanel-title">Hourly Forecast (Next 12 Hours)</div>
+      <div class="hourly-row" id="hourlyRow">
+        <div class="hour-box"><span class="hour-time">--</span></div>
+      </div>
+    </div>
+
+    <div class="weather-subpanel">
+      <div class="subpanel-title">5-Day Forecast</div>
+      <div class="daily-row" id="dailyRow">
+        <div class="day-box"><span class="day-name">--</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-header">
+        <h2>Upcoming Schedule</h2>
+        <a href="https://calendar.google.com" style="font-size: 0.8rem; color: var(--accent); text-decoration: none;">Open Full Calendar</a>
+      </div>
+      <div class="calendar-wrap">
+        <iframe
+          src="https://calendar.google.com/calendar/embed?src=gwinston99%40gmail.com&ctz=America%2FNew_York&mode=AGENDA&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0"
+          scrolling="no">
+        </iframe>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <h2>RSS Feed</h2>
+        <select id="feedSelect"></select>
+      </div>
+      <ul class="feed-list" id="rssList">
+        <li class="feed-item">Loading feed...</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      latitude: 26.1224,
+      longitude: -80.1373,
+      cityLabel: "Fort Lauderdale, FL",
+      tempUnit: "fahrenheit",
+      rssFeeds: [
+        { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index" },
+        { name: "Hacker News", url: "https://hnrss.org/frontpage" },
+        { name: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" }
+      ]
+    };
+
+    function updateClock() {
+      const now = new Date();
+      let h = now.getHours();
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      document.getElementById("hours").textContent = String(h).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(now.getSeconds()).padStart(2, "0");
+      document.getElementById("ampm").textContent = ampm;
+      document.getElementById("dateLine").textContent = now.toLocaleDateString(undefined, {
+        weekday: "long", month: "long", day: "numeric", year: "numeric"
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function svgIcon(type, size) {
+      const s = size || 22;
+      const icons = {
+        sun: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>',
+        partly: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41"/><path d="M16 12a4 4 0 0 0-7.46-2" stroke="#facc15"/><path d="M17.5 19H9a5 5 0 1 1 2.2-9.5A4 4 0 0 1 17.5 19Z"/></svg>',
+        cloud: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+        rain: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M17.5 17H9a6 6 0 1 1 5.7-7.8A4 4 0 1 1 17.5 17Z"/><path d="M8 19v2M12 19v2M16 19v2"/></svg>',
+        storm: '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M17.5 17H9a6 6 0 1 1 5.7-7.8A4 4 0 1 1 17.5 17Z" stroke="#94a3b8"/><path d="M13 13l-3 5h4l-2 5"/></svg>'
+      };
+      return icons[type] || icons.partly;
+    }
+
+    function getWeatherInfo(code) {
+      if (code === 0) return { text: "Clear sky", kind: "sun" };
+      if (code === 1 || code === 2) return { text: "Partly cloudy", kind: "partly" };
+      if (code === 3 || code === 45 || code === 48) return { text: "Overcast", kind: "cloud" };
+      if (code >= 95) return { text: "Thunderstorm", kind: "storm" };
+      return { text: "Rain / Showers", kind: "rain" };
+    }
+
+    async function loadWeather() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.latitude +
+          "&longitude=" + CONFIG.longitude +
+          "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+          "&hourly=temperature_2m,weather_code,precipitation_probability" +
+          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+          "&temperature_unit=" + CONFIG.tempUnit +
+          "&wind_speed_unit=mph&timezone=auto&forecast_days=5";
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const curInfo = getWeatherInfo(data.current.weather_code);
+        document.getElementById("wIcon").innerHTML = svgIcon(curInfo.kind, 34);
+        document.getElementById("wTemp").textContent = Math.round(data.current.temperature_2m) + "°";
+        document.getElementById("wDesc").textContent = curInfo.text;
+        document.getElementById("wMeta").textContent = CONFIG.cityLabel +
+          " · Humidity " + data.current.relative_humidity_2m + "%" +
+          " · Wind " + Math.round(data.current.wind_speed_10m) + " mph";
+
+        const now = new Date();
+        const hourlyTimes = data.hourly.time;
+        let startIdx = hourlyTimes.findIndex(t => new Date(t) >= now);
+        if (startIdx < 0) startIdx = 0;
+
+        const hourCards = [];
+        for (let offset = 0; offset < 12; offset += 2) {
+          const idx = startIdx + offset;
+          if (idx >= hourlyTimes.length) break;
+          const dt = new Date(hourlyTimes[idx]);
+          const label = dt.toLocaleTimeString(undefined, { hour: "numeric" });
+          const temp = Math.round(data.hourly.temperature_2m[idx]);
+          const pop = data.hourly.precipitation_probability[idx] || 0;
+          const info = getWeatherInfo(data.hourly.weather_code[idx]);
+
+          hourCards.push(
+            '<div class="hour-box">' +
+              '<span class="hour-time">' + label + '</span>' +
+              svgIcon(info.kind, 20) +
+              '<span class="hour-temp">' + temp + '°</span>' +
+              '<span class="hour-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
+            '</div>'
+          );
+        }
+        document.getElementById("hourlyRow").innerHTML = hourCards.join("");
+
+        const dayCards = data.daily.time.slice(0, 5).map((dateStr, i) => {
+          const parts = dateStr.split("-");
+          const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+          const dayLabel = i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" });
+          const hi = Math.round(data.daily.temperature_2m_max[i]);
+          const lo = Math.round(data.daily.temperature_2m_min[i]);
+          const pop = data.daily.precipitation_probability_max[i] || 0;
+          const info = getWeatherInfo(data.daily.weather_code[i]);
+
+          return (
+            '<div class="day-box">' +
+              '<span class="day-name">' + dayLabel + '</span>' +
+              svgIcon(info.kind, 20) +
+              '<div class="day-temps"><span class="day-hi">' + hi + '°</span><span class="day-lo">' + lo + '°</span></div>' +
+              '<span class="day-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
+            '</div>'
+          );
+        });
+        document.getElementById("dailyRow").innerHTML = dayCards.join("");
+      } catch (err) {
+        document.getElementById("wDesc").textContent = "Weather error: " + err.message;
+      }
+    }
+    loadWeather();
+
+    const feedSelect = document.getElementById("feedSelect");
+    const rssList = document.getElementById("rssList");
+    CONFIG.rssFeeds.forEach((f, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = f.name;
+      feedSelect.appendChild(opt);
+    });
+
+    async function loadRss(index) {
+      const feed = CONFIG.rssFeeds[index];
+      rssList.innerHTML = '<li class="feed-item">Loading ' + feed.name + '...</li>';
+      try {
+        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url));
+        const data = await res.json();
+        if (data.status === "ok" && data.items) {
+          renderRssItems(feed.name, data.items.slice(0, 12).map(it => ({
+            title: it.title, link: it.link, date: it.pubDate
+          })));
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const xmlRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(feed.url));
+        const xmlText = await xmlRes.text();
+        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+        const nodes = Array.from(doc.querySelectorAll("item, entry")).slice(0, 12);
+        if (!nodes.length) throw new Error("No entries");
+        renderRssItems(feed.name, nodes.map(n => ({
+          title: (n.querySelector("title")?.textContent || "Untitled").trim(),
+          link: (n.querySelector("link")?.getAttribute("href") || n.querySelector("link")?.textContent || "#").trim(),
+          date: (n.querySelector("pubDate, updated")?.textContent || "").trim()
+        })));
+      } catch (err) {
+        rssList.innerHTML = '<li class="feed-item">Feed error: ' + err.message + '</li>';
+      }
+    }
+
+    function renderRssItems(feedName, items) {
+      rssList.innerHTML = items.map(item => {
+        const parsed = item.date ? new Date(item.date) : null;
+        const pub = parsed && !isNaN(parsed) ? " · " + parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+        return '<li class="feed-item"><a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a><div class="item-meta">' + feedName + pub + '</div></li>';
+      }).join("");
+    }
+
+    feedSelect.addEventListener("change", e => loadRss(e.target.value));
+    loadRss(0);
+  </script>
+</body>
+</html>
+EOF
