@@ -295,7 +295,7 @@
         <a href="https://calendar.google.com" style="font-size: 0.8rem; color: var(--accent); text-decoration: none;">Open Full Calendar</a>
       </div>
       <div class="calendar-wrap">
-        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars -->
+        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars (Family calendar omitted) -->
         <iframe
           src="https://calendar.google.com/calendar/embed?wkst=1&ctz=America%2FNew_York&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA&src=Z3dpbnN0b245OUBnbWFpbC5jb20&src=MDI4NWI4YzdjYjk1YTcyNzFjNzI1ODA4NzUwYzZlMWJkMGExY2U3NDRlNWQ5NjNiYjFlOTBiZGVmMjg4NmRkZEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&src=am95ZGVzaWduc3Bvb2xzQGdtYWlsLmNvbQ&src=am95bXNob3BAZ21haWwuY29t&src=dGhlam95b2Zvcmdhbmljc0BnbWFpbC5jb20&color=%23d50000&color=%23d50000&color=%23039be5&color=%23039be5&color=%23039be5"
           scrolling="no">
@@ -305,7 +305,7 @@
 
     <div class="card">
       <div class="section-header">
-        <h2>BBC Breaking &amp; World News</h2>
+        <h2>BBC Breaking & World News</h2>
         <div class="news-controls">
           <select id="bbcFilter" class="news-select" title="Choose BBC feed">
             <option value="all">Top + World (Combined)</option>
@@ -317,7 +317,7 @@
         </div>
       </div>
       <ul class="feed-list" id="newsList">
-        <li class="feed-item">Loading BBC World &amp; Top News...</li>
+        <li class="feed-item">Loading BBC World & Top News...</li>
       </ul>
     </div>
   </div>
@@ -457,7 +457,7 @@
       const CACHE_KEY = "startpage_weather_cache_v1";
       const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.latitude +
         "&longitude=" + CONFIG.longitude +
-        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+        "¤t=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
         "&hourly=temperature_2m,weather_code,precipitation_probability" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
         "&temperature_unit=" + CONFIG.tempUnit +
