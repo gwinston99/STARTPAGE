@@ -1,3 +1,4 @@
+cat << 'EOF' > start.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,15 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>New Tab</title>
   <style>
+    /* ==========================================================================
+       1. THEME VARIABLES & BASE RESET
+       ========================================================================== */
     :root {
-      --bg: #0f1115;
-      --card: #181b22;
-      --card-border: #262b36;
-      --text: #e6e9ef;
-      --muted: #8b949e;
-      --accent: #4f8cff;
-      --flip-bg: #222630;
-      --flip-line: #111318;
+      --bg: #0f1115;          /* Main page background */
+      --card: #181b22;        /* Card container background */
+      --card-border: #262b36; /* Subtle card border */
+      --text: #e6e9ef;        /* Primary text color */
+      --muted: #8b949e;       /* Secondary / label text color */
+      --accent: #4f8cff;      /* Highlight / rain chance / active border */
+      --flip-bg: #222630;     /* Flip clock tile background */
+      --flip-line: #111318;   /* Center hinge line on flip clock tiles */
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -26,9 +30,26 @@
       flex-direction: column;
       gap: 20px;
     }
-    .top-bar { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+
+    /* Reusable Card Container */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    /* ==========================================================================
+       2. TOP BAR: FLIP CLOCK + DUCKDUCKGO SEARCH & QUICK LINKS
+       ========================================================================== */
+    .top-bar {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+    }
     @media (max-width: 960px) { .top-bar { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 18px 20px; }
+
     .clock-card { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .flip-clock { display: flex; align-items: center; gap: 8px; }
     .flip-unit {
@@ -40,77 +61,172 @@
       font-size: 2.3rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       user-select: none;
     }
-    .flip-unit::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--flip-line); }
+    /* Simulated mechanical split-flap seam */
+    .flip-unit::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 2px;
+      background: var(--flip-line);
+    }
     .flip-sep { font-size: 2rem; font-weight: 700; color: var(--muted); }
-    .ampm { font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-left: 4px; align-self: flex-end; padding-bottom: 6px; }
+    .ampm {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-left: 4px;
+      align-self: flex-end;
+      padding-bottom: 6px;
+    }
     .date-line { font-size: 0.9rem; color: var(--muted); }
+
+    /* Search Input & Bookmark Pills */
     .center-card { display: flex; flex-direction: column; gap: 12px; }
     .search-form { display: flex; gap: 8px; }
     .search-form input {
-      flex: 1; background: var(--bg); border: 1px solid var(--card-border);
-      border-radius: 10px; padding: 12px 16px; color: var(--text); font-size: 1rem; outline: none;
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
     }
     .search-form input:focus { border-color: var(--accent); }
     .quick-links { display: flex; flex-wrap: wrap; gap: 8px; }
     .quick-links a {
-      text-decoration: none; color: var(--text); background: var(--flip-bg);
-      border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--flip-bg);
+      border: 1px solid var(--card-border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
     }
     .quick-links a:hover { border-color: var(--accent); }
-    .weather-strip { display: grid; grid-template-columns: 230px 1fr 1fr; gap: 20px; align-items: stretch; }
+
+    /* ==========================================================================
+       3. WEATHER STRIP: CURRENT CONDITIONS + 12-HOUR + 5-DAY FORECAST
+       ========================================================================== */
+    .weather-strip {
+      display: grid;
+      grid-template-columns: 230px 1fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
     @media (max-width: 1180px) { .weather-strip { grid-template-columns: 1fr; } }
+
     .weather-current {
-      display: flex; flex-direction: column; justify-content: center; gap: 6px;
-      padding-right: 16px; border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding-right: 16px;
+      border-right: 1px solid var(--card-border);
     }
     @media (max-width: 1180px) {
-      .weather-current { border-right: none; border-bottom: 1px solid var(--card-border); padding-bottom: 14px; padding-right: 0; }
+      .weather-current {
+        border-right: none;
+        border-bottom: 1px solid var(--card-border);
+        padding-bottom: 14px;
+        padding-right: 0;
+      }
     }
     .weather-main { display: flex; align-items: center; gap: 12px; }
     .weather-temp { font-size: 2.3rem; font-weight: 700; }
     .weather-desc { font-size: 0.95rem; color: var(--text); font-weight: 500; }
     .weather-meta { font-size: 0.82rem; color: var(--muted); }
+
     .weather-subpanel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .subpanel-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 600; }
+    .subpanel-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 6-Column Hourly Grid (2-hour increments over 12 hours) */
     .hourly-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
     @media (max-width: 600px) { .hourly-row { grid-template-columns: repeat(3, 1fr); } }
+
+    /* 5-Column Daily Grid (5-day outlook) */
+    .daily-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .daily-row { grid-template-columns: repeat(2, 1fr); } }
+
     .hour-box, .day-box {
-      background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px;
-      padding: 8px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
     }
     .hour-time { font-size: 0.78rem; color: var(--muted); }
     .hour-temp { font-size: 0.95rem; font-weight: 600; }
     .hour-pop, .day-pop { font-size: 0.72rem; color: var(--accent); min-height: 14px; }
-    .daily-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-    @media (max-width: 600px) { .daily-row { grid-template-columns: repeat(2, 1fr); } }
     .day-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
     .day-temps { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
     .day-hi { font-weight: 600; color: var(--text); }
     .day-lo { color: var(--muted); margin-left: 4px; }
+
+    /* ==========================================================================
+       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + RSS READER
+       ========================================================================== */
     .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
     @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .section-header h2 { font-size: 1rem; font-weight: 600; }
     .section-header select {
-      background: var(--bg); color: var(--text); border: 1px solid var(--card-border);
-      border-radius: 8px; padding: 4px 10px; font-size: 0.85rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
     }
+
+    /* Dark-mode CSS inversion filter for Google Calendar iframe */
     .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #14171d; }
-    .calendar-wrap iframe { width: 100%; height: 100%; border: 0; filter: invert(0.89) hue-rotate(180deg) contrast(0.95); }
-    .feed-list {
-      list-style: none; display: flex; flex-direction: column; gap: 10px;
-      max-height: 500px; overflow-y: auto; padding-right: 4px;
+    .calendar-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      filter: invert(0.89) hue-rotate(180deg) contrast(0.95);
     }
-    .feed-item { padding: 10px 12px; background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; }
+
+    /* Scrollable RSS Headline List */
+    .feed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 500px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .feed-item {
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+    }
     .feed-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: block; }
     .feed-item a:hover { color: var(--accent); }
     .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
+
+  <!-- TOP ROW: Flip Clock + DuckDuckGo Search & Quick Links -->
   <div class="top-bar">
     <div class="card clock-card">
       <div class="flip-clock">
@@ -138,6 +254,7 @@
     </div>
   </div>
 
+  <!-- MIDDLE ROW: Current Weather + 12-Hour & 5-Day Forecasts -->
   <div class="card weather-strip">
     <div class="weather-current">
       <div class="weather-main">
@@ -163,6 +280,7 @@
     </div>
   </div>
 
+  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + RSS Feed Reader -->
   <div class="main-grid">
     <div class="card">
       <div class="section-header">
@@ -170,6 +288,7 @@
         <a href="https://calendar.google.com" style="font-size: 0.8rem; color: var(--accent); text-decoration: none;">Open Full Calendar</a>
       </div>
       <div class="calendar-wrap">
+        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars -->
         <iframe
           src="https://calendar.google.com/calendar/embed?wkst=1&ctz=America%2FNew_York&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA&src=Z3dpbnN0b245OUBnbWFpbC5jb20&src=MDI4NWI4YzdjYjk1YTcyNzFjNzI1ODA4NzUwYzZlMWJkMGExY2U3NDRlNWQ5NjNiYjFlOTBiZGVmMjg4NmRkZEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&src=am95ZGVzaWduc3Bvb2xzQGdtYWlsLmNvbQ&src=am95bXNob3BAZ21haWwuY29t&src=dGhlam95b2Zvcmdhbmljc0BnbWFpbC5jb20&color=%23d50000&color=%23d50000&color=%23039be5&color=%23039be5&color=%23039be5"
           scrolling="no">
@@ -189,11 +308,14 @@
   </div>
 
   <script>
+    /* ==========================================================================
+       USER CONFIGURATION (Edit coordinates, units, or RSS feeds here)
+       ========================================================================== */
     const CONFIG = {
-      latitude: 26.1224,
-      longitude: -80.1373,
+      latitude: 26.1224,             // Fort Lauderdale, FL latitude
+      longitude: -80.1373,           // Fort Lauderdale, FL longitude
       cityLabel: "Fort Lauderdale, FL",
-      tempUnit: "fahrenheit",
+      tempUnit: "fahrenheit",        // "fahrenheit" or "celsius"
       rssFeeds: [
         { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index" },
         { name: "Hacker News", url: "https://hnrss.org/frontpage" },
@@ -201,15 +323,20 @@
       ]
     };
 
+    /* ==========================================================================
+       MODULE 1: FLIP CLOCK & DATE DISPLAY
+       ========================================================================== */
     function updateClock() {
       const now = new Date();
       let h = now.getHours();
       const ampm = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
+      h = h % 12 || 12; // Convert 24h to 12h format
+
       document.getElementById("hours").textContent = String(h).padStart(2, "0");
       document.getElementById("minutes").textContent = String(now.getMinutes()).padStart(2, "0");
       document.getElementById("seconds").textContent = String(now.getSeconds()).padStart(2, "0");
       document.getElementById("ampm").textContent = ampm;
+
       document.getElementById("dateLine").textContent = now.toLocaleDateString(undefined, {
         weekday: "long", month: "long", day: "numeric", year: "numeric"
       });
@@ -217,6 +344,10 @@
     updateClock();
     setInterval(updateClock, 1000);
 
+    /* ==========================================================================
+       MODULE 2: WEATHER ENGINE (Current + Hourly + 5-Day via Open-Meteo)
+       ========================================================================== */
+    // Generates crisp inline SVG weather icons so they render uniformly on any OS
     function svgIcon(type, size) {
       const s = size || 22;
       const icons = {
@@ -229,6 +360,7 @@
       return icons[type] || icons.partly;
     }
 
+    // Maps WMO numerical weather codes from Open-Meteo to labels and SVG types
     function getWeatherInfo(code) {
       if (code === 0) return { text: "Clear sky", kind: "sun" };
       if (code === 1 || code === 2) return { text: "Partly cloudy", kind: "partly" };
@@ -237,80 +369,120 @@
       return { text: "Rain / Showers", kind: "rain" };
     }
 
+    // Renders weather JSON data into the Current, Hourly, and 5-Day panels
+    function renderWeather(data) {
+      if (!data || !data.current || !data.hourly || !data.daily) {
+        throw new Error("Incomplete weather payload");
+      }
+
+      // 1. Current Conditions
+      const curInfo = getWeatherInfo(data.current.weather_code);
+      document.getElementById("wIcon").innerHTML = svgIcon(curInfo.kind, 34);
+      document.getElementById("wTemp").textContent = Math.round(data.current.temperature_2m) + "°";
+      document.getElementById("wDesc").textContent = curInfo.text;
+      document.getElementById("wMeta").textContent = CONFIG.cityLabel +
+        " · Humidity " + data.current.relative_humidity_2m + "%" +
+        " · Wind " + Math.round(data.current.wind_speed_10m) + " mph";
+
+      // 2. Next 12 Hours (6 cards spaced 2 hours apart)
+      // Build local "YYYY-MM-DDTHH:00" prefix to match Open-Meteo's local time strings safely
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const currentHourPrefix = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" +
+        pad(now.getDate()) + "T" + pad(now.getHours());
+
+      const hourlyTimes = data.hourly.time;
+      let startIdx = hourlyTimes.findIndex(t => t >= currentHourPrefix);
+      if (startIdx < 0) startIdx = 0;
+
+      const hourCards = [];
+      for (let offset = 0; offset < 12; offset += 2) {
+        const idx = startIdx + offset;
+        if (idx >= hourlyTimes.length) break;
+
+        // Extract hour integer directly from "YYYY-MM-DDTHH:00"
+        const hour24 = parseInt(hourlyTimes[idx].split("T")[1].split(":")[0], 10);
+        const ampm = hour24 >= 12 ? "PM" : "AM";
+        const hour12 = (hour24 % 12 || 12) + " " + ampm;
+
+        const temp = Math.round(data.hourly.temperature_2m[idx]);
+        const pop = data.hourly.precipitation_probability[idx] || 0;
+        const info = getWeatherInfo(data.hourly.weather_code[idx]);
+
+        hourCards.push(
+          '<div class="hour-box">' +
+            '<span class="hour-time">' + hour12 + '</span>' +
+            svgIcon(info.kind, 20) +
+            '<span class="hour-temp">' + temp + '°</span>' +
+            '<span class="hour-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
+          '</div>'
+        );
+      }
+      document.getElementById("hourlyRow").innerHTML = hourCards.join("");
+
+      // 3. 5-Day Forecast
+      const dayCards = data.daily.time.slice(0, 5).map((dateStr, i) => {
+        const parts = dateStr.split("-");
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const dayLabel = i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" });
+        const hi = Math.round(data.daily.temperature_2m_max[i]);
+        const lo = Math.round(data.daily.temperature_2m_min[i]);
+        const pop = data.daily.precipitation_probability_max[i] || 0;
+        const info = getWeatherInfo(data.daily.weather_code[i]);
+
+        return (
+          '<div class="day-box">' +
+            '<span class="day-name">' + dayLabel + '</span>' +
+            svgIcon(info.kind, 20) +
+            '<div class="day-temps"><span class="day-hi">' + hi + '°</span><span class="day-lo">' + lo + '°</span></div>' +
+            '<span class="day-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
+          '</div>'
+        );
+      });
+      document.getElementById("dailyRow").innerHTML = dayCards.join("");
+    }
+
     async function loadWeather() {
+      const CACHE_KEY = "startpage_weather_cache_v1";
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.latitude +
+        "&longitude=" + CONFIG.longitude +
+        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+        "&hourly=temperature_2m,weather_code,precipitation_probability" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+        "&temperature_unit=" + CONFIG.tempUnit +
+        "&wind_speed_unit=mph&timezone=auto&forecast_days=5";
+
       try {
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.latitude +
-          "&longitude=" + CONFIG.longitude +
-          "¤t=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
-          "&hourly=temperature_2m,weather_code,precipitation_probability" +
-          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-          "&temperature_unit=" + CONFIG.tempUnit +
-          "&wind_speed_unit=mph&timezone=auto&forecast_days=5";
-
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-
-        const curInfo = getWeatherInfo(data.current.weather_code);
-        document.getElementById("wIcon").innerHTML = svgIcon(curInfo.kind, 34);
-        document.getElementById("wTemp").textContent = Math.round(data.current.temperature_2m) + "°";
-        document.getElementById("wDesc").textContent = curInfo.text;
-        document.getElementById("wMeta").textContent = CONFIG.cityLabel +
-          " · Humidity " + data.current.relative_humidity_2m + "%" +
-          " · Wind " + Math.round(data.current.wind_speed_10m) + " mph";
-
-        const now = new Date();
-        const hourlyTimes = data.hourly.time;
-        let startIdx = hourlyTimes.findIndex(t => new Date(t) >= now);
-        if (startIdx < 0) startIdx = 0;
-
-        const hourCards = [];
-        for (let offset = 0; offset < 12; offset += 2) {
-          const idx = startIdx + offset;
-          if (idx >= hourlyTimes.length) break;
-          const dt = new Date(hourlyTimes[idx]);
-          const label = dt.toLocaleTimeString(undefined, { hour: "numeric" });
-          const temp = Math.round(data.hourly.temperature_2m[idx]);
-          const pop = data.hourly.precipitation_probability[idx] || 0;
-          const info = getWeatherInfo(data.hourly.weather_code[idx]);
-
-          hourCards.push(
-            '<div class="hour-box">' +
-              '<span class="hour-time">' + label + '</span>' +
-              svgIcon(info.kind, 20) +
-              '<span class="hour-temp">' + temp + '°</span>' +
-              '<span class="hour-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
-            '</div>'
-          );
-        }
-        document.getElementById("hourlyRow").innerHTML = hourCards.join("");
-
-        const dayCards = data.daily.time.slice(0, 5).map((dateStr, i) => {
-          const parts = dateStr.split("-");
-          const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-          const dayLabel = i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" });
-          const hi = Math.round(data.daily.temperature_2m_max[i]);
-          const lo = Math.round(data.daily.temperature_2m_min[i]);
-          const pop = data.daily.precipitation_probability_max[i] || 0;
-          const info = getWeatherInfo(data.daily.weather_code[i]);
-
-          return (
-            '<div class="day-box">' +
-              '<span class="day-name">' + dayLabel + '</span>' +
-              svgIcon(info.kind, 20) +
-              '<div class="day-temps"><span class="day-hi">' + hi + '°</span><span class="day-lo">' + lo + '°</span></div>' +
-              '<span class="day-pop">' + (pop > 0 ? pop + '% rain' : '') + '</span>' +
-            '</div>'
-          );
-        });
-        document.getElementById("dailyRow").innerHTML = dayCards.join("");
+        renderWeather(data);
+        // Save valid response so temporary network drops still show recent weather
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
       } catch (err) {
-        document.getElementById("wDesc").textContent = "Weather error: " + err.message;
+        // Attempt to fall back to last cached forecast if live fetch failed
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+          if (cached) {
+            renderWeather(cached);
+            document.getElementById("wMeta").textContent += " (Cached)";
+            return;
+          }
+        } catch (_) {}
+        document.getElementById("wDesc").textContent = "Weather unavailable (" + err.message + ")";
       }
     }
     loadWeather();
+    // Refresh weather automatically every 30 minutes
+    setInterval(loadWeather, 30 * 60 * 1000);
 
+    /* ==========================================================================
+       MODULE 3: RSS READER (With Dual CORS Fallback)
+       ========================================================================== */
     const feedSelect = document.getElementById("feedSelect");
     const rssList = document.getElementById("rssList");
+
+    // Populate feed selector dropdown
     CONFIG.rssFeeds.forEach((f, i) => {
       const opt = document.createElement("option");
       opt.value = i;
@@ -321,6 +493,8 @@
     async function loadRss(index) {
       const feed = CONFIG.rssFeeds[index];
       rssList.innerHTML = '<li class="feed-item">Loading ' + feed.name + '...</li>';
+
+      // Primary: JSON conversion via rss2json
       try {
         const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url));
         const data = await res.json();
@@ -332,6 +506,7 @@
         }
       } catch (_) {}
 
+      // Fallback: Raw XML fetch via allorigins + native DOMParser
       try {
         const xmlRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(feed.url));
         const xmlText = await xmlRes.text();
@@ -351,8 +526,15 @@
     function renderRssItems(feedName, items) {
       rssList.innerHTML = items.map(item => {
         const parsed = item.date ? new Date(item.date) : null;
-        const pub = parsed && !isNaN(parsed) ? " · " + parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
-        return '<li class="feed-item"><a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a><div class="item-meta">' + feedName + pub + '</div></li>';
+        const pub = parsed && !isNaN(parsed)
+          ? " · " + parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+          : "";
+        return (
+          '<li class="feed-item">' +
+            '<a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a>' +
+            '<div class="item-meta">' + feedName + pub + '</div>' +
+          '</li>'
+        );
       }).join("");
     }
 
@@ -361,3 +543,4 @@
   </script>
 </body>
 </html>
+EOF
