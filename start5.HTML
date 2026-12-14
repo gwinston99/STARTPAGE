@@ -177,21 +177,25 @@
     .day-lo { color: var(--muted); margin-left: 4px; }
 
     /* ==========================================================================
-       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + RSS READER
+       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + GOOGLE NEWS TOP STORIES
        ========================================================================== */
     .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
     @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
 
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .section-header h2 { font-size: 1rem; font-weight: 600; }
-    .section-header select {
+    .news-controls { display: flex; align-items: center; gap: 10px; }
+    .news-status { font-size: 0.78rem; color: var(--muted); }
+    .refresh-btn {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       padding: 4px 10px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
+      cursor: pointer;
     }
+    .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
 
     /* Dark-mode CSS inversion filter for Google Calendar iframe */
     .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #14171d; }
@@ -202,7 +206,7 @@
       filter: invert(0.89) hue-rotate(180deg) contrast(0.95);
     }
 
-    /* Scrollable RSS Headline List */
+    /* Scrollable Google News Headline List */
     .feed-list {
       list-style: none;
       display: flex;
@@ -218,7 +222,7 @@
       border: 1px solid var(--card-border);
       border-radius: 10px;
     }
-    .feed-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: block; }
+    .feed-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: block; line-height: 1.35; }
     .feed-item a:hover { color: var(--accent); }
     .item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
   </style>
@@ -282,7 +286,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + RSS Feed Reader -->
+  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + Google News (Top Stories) -->
   <div class="main-grid">
     <div class="card">
       <div class="section-header">
@@ -300,29 +304,30 @@
 
     <div class="card">
       <div class="section-header">
-        <h2>RSS Feed</h2>
-        <select id="feedSelect"></select>
+        <h2>Google News — Top Stories</h2>
+        <div class="news-controls">
+          <span class="news-status" id="newsUpdated">Updating...</span>
+          <button type="button" class="refresh-btn" id="refreshNewsBtn" title="Refresh headlines now">↻ Refresh</button>
+        </div>
       </div>
-      <ul class="feed-list" id="rssList">
-        <li class="feed-item">Loading feed...</li>
+      <ul class="feed-list" id="newsList">
+        <li class="feed-item">Loading Google News Top Stories...</li>
       </ul>
     </div>
   </div>
 
   <script>
     /* ==========================================================================
-       USER CONFIGURATION (Edit coordinates, units, or RSS feeds here)
+       USER CONFIGURATION (Edit coordinates, units, or news refresh interval here)
        ========================================================================== */
     const CONFIG = {
       latitude: 26.1224,             // Fort Lauderdale, FL latitude
       longitude: -80.1373,           // Fort Lauderdale, FL longitude
       cityLabel: "Fort Lauderdale, FL",
       tempUnit: "fahrenheit",        // "fahrenheit" or "celsius"
-      rssFeeds: [
-        { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index" },
-        { name: "Hacker News", url: "https://hnrss.org/frontpage" },
-        { name: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" }
-      ]
+      googleNewsFeedUrl: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
+      newsRefreshMs: 15 * 60 * 1000, // Refresh Google News every 15 minutes
+      newsMaxItems: 15               // Number of Top Stories headlines to display
     };
 
     /* ==========================================================================
@@ -349,7 +354,6 @@
     /* ==========================================================================
        MODULE 2: WEATHER ENGINE (Current + Hourly + 5-Day via Open-Meteo)
        ========================================================================== */
-    // Generates crisp inline SVG weather icons so they render uniformly on any OS
     function svgIcon(type, size) {
       const s = size || 22;
       const icons = {
@@ -362,7 +366,6 @@
       return icons[type] || icons.partly;
     }
 
-    // Maps WMO numerical weather codes from Open-Meteo to labels and SVG types
     function getWeatherInfo(code) {
       if (code === 0) return { text: "Clear sky", kind: "sun" };
       if (code === 1 || code === 2) return { text: "Partly cloudy", kind: "partly" };
@@ -371,7 +374,6 @@
       return { text: "Rain / Showers", kind: "rain" };
     }
 
-    // Renders weather JSON data into the Current, Hourly, and 5-Day panels
     function renderWeather(data) {
       if (!data || !data.current || !data.hourly || !data.daily) {
         throw new Error("Incomplete weather payload");
@@ -387,7 +389,6 @@
         " · Wind " + Math.round(data.current.wind_speed_10m) + " mph";
 
       // 2. Next 12 Hours (6 cards spaced 2 hours apart)
-      // Build local "YYYY-MM-DDTHH:00" prefix to match Open-Meteo's local time strings safely
       const now = new Date();
       const pad = n => String(n).padStart(2, "0");
       const currentHourPrefix = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" +
@@ -402,7 +403,6 @@
         const idx = startIdx + offset;
         if (idx >= hourlyTimes.length) break;
 
-        // Extract hour integer directly from "YYYY-MM-DDTHH:00"
         const hour24 = parseInt(hourlyTimes[idx].split("T")[1].split(":")[0], 10);
         const ampm = hour24 >= 12 ? "PM" : "AM";
         const hour12 = (hour24 % 12 || 12) + " " + ampm;
@@ -459,10 +459,8 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         renderWeather(data);
-        // Save valid response so temporary network drops still show recent weather
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
       } catch (err) {
-        // Attempt to fall back to last cached forecast if live fetch failed
         try {
           const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
           if (cached) {
@@ -475,73 +473,104 @@
       }
     }
     loadWeather();
-    // Refresh weather automatically every 30 minutes
-    setInterval(loadWeather, 30 * 60 * 1000);
+    setInterval(loadWeather, 30 * 60 * 1000); // Refresh weather every 30 minutes
 
     /* ==========================================================================
-       MODULE 3: RSS READER (With Dual CORS Fallback)
+       MODULE 3: GOOGLE NEWS TOP STORIES (Auto-Refreshes Every 15 Minutes)
        ========================================================================== */
-    const feedSelect = document.getElementById("feedSelect");
-    const rssList = document.getElementById("rssList");
+    const newsList = document.getElementById("newsList");
+    const newsUpdated = document.getElementById("newsUpdated");
+    const refreshNewsBtn = document.getElementById("refreshNewsBtn");
 
-    // Populate feed selector dropdown
-    CONFIG.rssFeeds.forEach((f, i) => {
-      const opt = document.createElement("option");
-      opt.value = i;
-      opt.textContent = f.name;
-      feedSelect.appendChild(opt);
-    });
-
-    async function loadRss(index) {
-      const feed = CONFIG.rssFeeds[index];
-      rssList.innerHTML = '<li class="feed-item">Loading ' + feed.name + '...</li>';
-
-      // Primary: JSON conversion via rss2json
-      try {
-        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url));
-        const data = await res.json();
-        if (data.status === "ok" && data.items) {
-          renderRssItems(feed.name, data.items.slice(0, 12).map(it => ({
-            title: it.title, link: it.link, date: it.pubDate
-          })));
-          return;
-        }
-      } catch (_) {}
-
-      // Fallback: Raw XML fetch via allorigins + native DOMParser
-      try {
-        const xmlRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(feed.url));
-        const xmlText = await xmlRes.text();
-        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-        const nodes = Array.from(doc.querySelectorAll("item, entry")).slice(0, 12);
-        if (!nodes.length) throw new Error("No entries");
-        renderRssItems(feed.name, nodes.map(n => ({
-          title: (n.querySelector("title")?.textContent || "Untitled").trim(),
-          link: (n.querySelector("link")?.getAttribute("href") || n.querySelector("link")?.textContent || "#").trim(),
-          date: (n.querySelector("pubDate, updated")?.textContent || "").trim()
-        })));
-      } catch (err) {
-        rssList.innerHTML = '<li class="feed-item">Feed error: ' + err.message + '</li>';
-      }
+    // Formats publication time into a clean relative label (e.g., "18m ago", "2h ago")
+    function formatRelativeTime(dateStr) {
+      if (!dateStr) return "";
+      const parsed = new Date(dateStr);
+      if (isNaN(parsed)) return "";
+      const diffMins = Math.max(1, Math.round((Date.now() - parsed.getTime()) / 60000));
+      if (diffMins < 60) return diffMins + "m ago";
+      const diffHrs = Math.round(diffMins / 60);
+      if (diffHrs < 24) return diffHrs + "h ago";
+      return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     }
 
-    function renderRssItems(feedName, items) {
-      rssList.innerHTML = items.map(item => {
-        const parsed = item.date ? new Date(item.date) : null;
-        const pub = parsed && !isNaN(parsed)
-          ? " · " + parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" })
-          : "";
+    // Google News titles end with " - Publisher Name"; split them for clean metadata
+    function parseGoogleNewsTitle(rawTitle, fallbackSource) {
+      const sepIdx = rawTitle.lastIndexOf(" - ");
+      if (sepIdx > 0) {
+        return {
+          headline: rawTitle.slice(0, sepIdx).trim(),
+          publisher: rawTitle.slice(sepIdx + 3).trim()
+        };
+      }
+      return { headline: rawTitle.trim(), publisher: fallbackSource || "Google News" };
+    }
+
+    function renderNewsItems(items) {
+      newsList.innerHTML = items.map(item => {
+        const parsedTitle = parseGoogleNewsTitle(item.title, item.source);
+        const relTime = formatRelativeTime(item.date);
+        const meta = parsedTitle.publisher + (relTime ? " · " + relTime : "");
         return (
           '<li class="feed-item">' +
-            '<a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a>' +
-            '<div class="item-meta">' + feedName + pub + '</div>' +
+            '<a href="' + item.link + '" target="_blank" rel="noopener">' + parsedTitle.headline + '</a>' +
+            '<div class="item-meta">' + meta + '</div>' +
           '</li>'
         );
       }).join("");
+
+      const nowLabel = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      newsUpdated.textContent = "Updated " + nowLabel;
     }
 
-    feedSelect.addEventListener("change", e => loadRss(e.target.value));
-    loadRss(0);
+    async function loadGoogleNews() {
+      newsUpdated.textContent = "Updating...";
+      // Cache-busting query parameter prevents proxy caching on 15-minute refreshes
+      const cacheBustedFeed = CONFIG.googleNewsFeedUrl + "&_t=" + Math.floor(Date.now() / 60000);
+
+      // 1. Primary: Live XML fetch via allorigins (no 1-hour server cache)
+      try {
+        const xmlRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(cacheBustedFeed), { cache: "no-store" });
+        if (xmlRes.ok) {
+          const xmlText = await xmlRes.text();
+          const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+          const nodes = Array.from(doc.querySelectorAll("item")).slice(0, CONFIG.newsMaxItems);
+          if (nodes.length) {
+            renderNewsItems(nodes.map(n => ({
+              title: (n.querySelector("title")?.textContent || "Untitled").trim(),
+              link: (n.querySelector("link")?.textContent || "#").trim(),
+              source: (n.querySelector("source")?.textContent || "").trim(),
+              date: (n.querySelector("pubDate")?.textContent || "").trim()
+            })));
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Fallback: JSON conversion via rss2json
+      try {
+        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(CONFIG.googleNewsFeedUrl), { cache: "no-store" });
+        const data = await res.json();
+        if (data.status === "ok" && data.items) {
+          renderNewsItems(data.items.slice(0, CONFIG.newsMaxItems).map(it => ({
+            title: it.title,
+            link: it.link,
+            source: it.author || "",
+            date: it.pubDate
+          })));
+          return;
+        }
+        throw new Error("Feed unavailable");
+      } catch (err) {
+        newsUpdated.textContent = "Error";
+        newsList.innerHTML = '<li class="feed-item">Unable to load Google News: ' + err.message + '</li>';
+      }
+    }
+
+    // Initial load, manual refresh button, and 15-minute automatic refresh timer
+    refreshNewsBtn.addEventListener("click", loadGoogleNews);
+    loadGoogleNews();
+    setInterval(loadGoogleNews, CONFIG.newsRefreshMs);
   </script>
 </body>
 </html>
