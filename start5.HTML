@@ -196,6 +196,7 @@
       cursor: pointer;
     }
     .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
     /* Dark-mode CSS inversion filter for Google Calendar iframe */
     .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #14171d; }
@@ -481,6 +482,7 @@
     const newsList = document.getElementById("newsList");
     const newsUpdated = document.getElementById("newsUpdated");
     const refreshNewsBtn = document.getElementById("refreshNewsBtn");
+    const NEWS_CACHE_KEY = "startpage_gnews_cache_v1";
 
     // Formats publication time into a clean relative label (e.g., "18m ago", "2h ago")
     function formatRelativeTime(dateStr) {
@@ -506,7 +508,19 @@
       return { headline: rawTitle.trim(), publisher: fallbackSource || "Google News" };
     }
 
-    function renderNewsItems(items) {
+    // Parses raw RSS XML text into normalized article objects
+    function parseRssXml(xmlText) {
+      const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      if (doc.querySelector("parsererror")) return [];
+      return Array.from(doc.querySelectorAll("item")).slice(0, CONFIG.newsMaxItems).map(n => ({
+        title: (n.querySelector("title")?.textContent || "Untitled").trim(),
+        link: (n.querySelector("link")?.textContent || "#").trim(),
+        source: (n.querySelector("source")?.textContent || "").trim(),
+        date: (n.querySelector("pubDate")?.textContent || "").trim()
+      }));
+    }
+
+    function renderNewsItems(items, fromCache) {
       newsList.innerHTML = items.map(item => {
         const parsedTitle = parseGoogleNewsTitle(item.title, item.source);
         const relTime = formatRelativeTime(item.date);
@@ -520,51 +534,73 @@
       }).join("");
 
       const nowLabel = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-      newsUpdated.textContent = "Updated " + nowLabel;
+      newsUpdated.textContent = (fromCache ? "Cached · " : "Updated ") + nowLabel;
+    }
+
+    // Fetches live XML using a clean Google News URL (cache-busting only the proxy URL)
+    async function fetchLiveXmlViaProxy(proxyUrlBuilder) {
+      const cleanFeed = CONFIG.googleNewsFeedUrl;
+      const proxyUrl = proxyUrlBuilder(cleanFeed) + (proxyUrlBuilder(cleanFeed).includes("?") ? "&" : "?") + "_cb=" + Date.now();
+      const res = await fetch(proxyUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("Proxy HTTP " + res.status);
+      const xmlText = await res.text();
+      const items = parseRssXml(xmlText);
+      if (!items.length) throw new Error("Empty XML feed");
+      return items;
     }
 
     async function loadGoogleNews() {
+      refreshNewsBtn.disabled = true;
       newsUpdated.textContent = "Updating...";
-      // Cache-busting query parameter prevents proxy caching on 15-minute refreshes
-      const cacheBustedFeed = CONFIG.googleNewsFeedUrl + "&_t=" + Math.floor(Date.now() / 60000);
 
-      // 1. Primary: Live XML fetch via allorigins (no 1-hour server cache)
-      try {
-        const xmlRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(cacheBustedFeed), { cache: "no-store" });
-        if (xmlRes.ok) {
-          const xmlText = await xmlRes.text();
-          const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-          const nodes = Array.from(doc.querySelectorAll("item")).slice(0, CONFIG.newsMaxItems);
-          if (nodes.length) {
-            renderNewsItems(nodes.map(n => ({
-              title: (n.querySelector("title")?.textContent || "Untitled").trim(),
-              link: (n.querySelector("link")?.textContent || "#").trim(),
-              source: (n.querySelector("source")?.textContent || "").trim(),
-              date: (n.querySelector("pubDate")?.textContent || "").trim()
-            })));
-            return;
-          }
-        }
-      } catch (_) {}
+      // Ordered list of live XML CORS proxies (clean Google News URL preserved)
+      const xmlProxies = [
+        url => "https://corsproxy.io/?" + encodeURIComponent(url),
+        url => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
+        url => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
+      ];
 
-      // 2. Fallback: JSON conversion via rss2json
+      for (const buildProxyUrl of xmlProxies) {
+        try {
+          const items = await fetchLiveXmlViaProxy(buildProxyUrl);
+          renderNewsItems(items, false);
+          try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(items)); } catch (_) {}
+          refreshNewsBtn.disabled = false;
+          return;
+        } catch (_) {}
+      }
+
+      // Final fallback: rss2json (if all live XML proxies are temporarily unreachable)
       try {
         const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(CONFIG.googleNewsFeedUrl), { cache: "no-store" });
         const data = await res.json();
-        if (data.status === "ok" && data.items) {
-          renderNewsItems(data.items.slice(0, CONFIG.newsMaxItems).map(it => ({
+        if (data.status === "ok" && data.items && data.items.length) {
+          const items = data.items.slice(0, CONFIG.newsMaxItems).map(it => ({
             title: it.title,
             link: it.link,
             source: it.author || "",
             date: it.pubDate
-          })));
+          }));
+          renderNewsItems(items, false);
+          try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(items)); } catch (_) {}
+          refreshNewsBtn.disabled = false;
           return;
         }
-        throw new Error("Feed unavailable");
-      } catch (err) {
-        newsUpdated.textContent = "Error";
-        newsList.innerHTML = '<li class="feed-item">Unable to load Google News: ' + err.message + '</li>';
-      }
+      } catch (_) {}
+
+      // Offline / error fallback to last successful localStorage snapshot
+      try {
+        const cached = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY));
+        if (cached && cached.length) {
+          renderNewsItems(cached, true);
+          refreshNewsBtn.disabled = false;
+          return;
+        }
+      } catch (_) {}
+
+      newsUpdated.textContent = "Error";
+      newsList.innerHTML = '<li class="feed-item">Unable to load Google News right now. Click Refresh to retry.</li>';
+      refreshNewsBtn.disabled = false;
     }
 
     // Initial load, manual refresh button, and 15-minute automatic refresh timer
