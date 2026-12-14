@@ -177,24 +177,24 @@
     .day-lo { color: var(--muted); margin-left: 4px; }
 
     /* ==========================================================================
-       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + GOOGLE NEWS TOP STORIES
+       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + BBC WORLD & TOP NEWS
        ========================================================================== */
     .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
     @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
 
-    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
     .section-header h2 { font-size: 1rem; font-weight: 600; }
-    .news-controls { display: flex; align-items: center; gap: 10px; }
+    .news-controls { display: flex; align-items: center; gap: 8px; }
     .news-status { font-size: 0.78rem; color: var(--muted); }
-    .refresh-btn {
+    .news-select, .refresh-btn {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       padding: 4px 10px;
       font-size: 0.82rem;
-      cursor: pointer;
     }
+    .refresh-btn { cursor: pointer; }
     .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
     .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
@@ -207,7 +207,7 @@
       filter: invert(0.89) hue-rotate(180deg) contrast(0.95);
     }
 
-    /* Scrollable Google News Headline List */
+    /* Scrollable BBC News Headline List */
     .feed-list {
       list-style: none;
       display: flex;
@@ -287,7 +287,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + Google News (Top Stories) -->
+  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + BBC World & Top News -->
   <div class="main-grid">
     <div class="card">
       <div class="section-header">
@@ -305,30 +305,38 @@
 
     <div class="card">
       <div class="section-header">
-        <h2>Google News — Top Stories</h2>
+        <h2>BBC Breaking &amp; World News</h2>
         <div class="news-controls">
+          <select id="bbcFilter" class="news-select" title="Choose BBC feed">
+            <option value="all">Top + World (Combined)</option>
+            <option value="top">BBC Top Stories</option>
+            <option value="world">BBC World News</option>
+          </select>
           <span class="news-status" id="newsUpdated">Updating...</span>
           <button type="button" class="refresh-btn" id="refreshNewsBtn" title="Refresh headlines now">↻ Refresh</button>
         </div>
       </div>
       <ul class="feed-list" id="newsList">
-        <li class="feed-item">Loading Google News Top Stories...</li>
+        <li class="feed-item">Loading BBC World &amp; Top News...</li>
       </ul>
     </div>
   </div>
 
   <script>
     /* ==========================================================================
-       USER CONFIGURATION (Edit coordinates, units, or news refresh interval here)
+       USER CONFIGURATION (Edit coordinates, units, or BBC refresh interval here)
        ========================================================================== */
     const CONFIG = {
       latitude: 26.1224,             // Fort Lauderdale, FL latitude
       longitude: -80.1373,           // Fort Lauderdale, FL longitude
       cityLabel: "Fort Lauderdale, FL",
       tempUnit: "fahrenheit",        // "fahrenheit" or "celsius"
-      googleNewsFeedUrl: "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
-      newsRefreshMs: 15 * 60 * 1000, // Refresh Google News every 15 minutes
-      newsMaxItems: 15               // Number of Top Stories headlines to display
+      bbcFeeds: {
+        top: { label: "BBC Top Stories", url: "https://feeds.bbci.co.uk/news/rss.xml" },
+        world: { label: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" }
+      },
+      newsRefreshMs: 15 * 60 * 1000, // Auto-refresh BBC headlines every 15 minutes
+      newsMaxItems: 18               // Number of breaking headlines to display
     };
 
     /* ==========================================================================
@@ -477,14 +485,15 @@
     setInterval(loadWeather, 30 * 60 * 1000); // Refresh weather every 30 minutes
 
     /* ==========================================================================
-       MODULE 3: GOOGLE NEWS TOP STORIES (Auto-Refreshes Every 15 Minutes)
+       MODULE 3: BBC WORLD & TOP NEWS (Auto-Refreshes Every 15 Minutes)
        ========================================================================== */
     const newsList = document.getElementById("newsList");
     const newsUpdated = document.getElementById("newsUpdated");
     const refreshNewsBtn = document.getElementById("refreshNewsBtn");
-    const NEWS_CACHE_KEY = "startpage_gnews_cache_v1";
+    const bbcFilter = document.getElementById("bbcFilter");
+    const NEWS_CACHE_KEY = "startpage_bbc_cache_v1";
 
-    // Formats publication time into a clean relative label (e.g., "18m ago", "2h ago")
+    // Formats publication time into a clean relative label (e.g., "6m ago", "2h ago")
     function formatRelativeTime(dateStr) {
       if (!dateStr) return "";
       const parsed = new Date(dateStr);
@@ -496,38 +505,78 @@
       return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     }
 
-    // Google News titles end with " - Publisher Name"; split them for clean metadata
-    function parseGoogleNewsTitle(rawTitle, fallbackSource) {
-      const sepIdx = rawTitle.lastIndexOf(" - ");
-      if (sepIdx > 0) {
-        return {
-          headline: rawTitle.slice(0, sepIdx).trim(),
-          publisher: rawTitle.slice(sepIdx + 3).trim()
-        };
-      }
-      return { headline: rawTitle.trim(), publisher: fallbackSource || "Google News" };
-    }
-
-    // Parses raw RSS XML text into normalized article objects
-    function parseRssXml(xmlText) {
+    // Parses raw BBC RSS XML into normalized headline objects with timestamps
+    function parseBbcXml(xmlText, sectionLabel) {
       const doc = new DOMParser().parseFromString(xmlText, "text/xml");
       if (doc.querySelector("parsererror")) return [];
-      return Array.from(doc.querySelectorAll("item")).slice(0, CONFIG.newsMaxItems).map(n => ({
-        title: (n.querySelector("title")?.textContent || "Untitled").trim(),
-        link: (n.querySelector("link")?.textContent || "#").trim(),
-        source: (n.querySelector("source")?.textContent || "").trim(),
-        date: (n.querySelector("pubDate")?.textContent || "").trim()
-      }));
+      return Array.from(doc.querySelectorAll("item")).map(n => {
+        const pubDate = (n.querySelector("pubDate")?.textContent || "").trim();
+        const ts = pubDate ? Date.parse(pubDate) : 0;
+        return {
+          title: (n.querySelector("title")?.textContent || "Untitled").trim(),
+          link: (n.querySelector("link")?.textContent || "#").trim(),
+          section: sectionLabel,
+          date: pubDate,
+          ts: isNaN(ts) ? 0 : ts
+        };
+      });
+    }
+
+    // Fetches a single BBC XML feed using direct CORS proxies with cache-busting
+    async function fetchSingleBbcFeed(feedObj) {
+      const bust = Date.now();
+      const proxies = [
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedObj.url) + "&_cb=" + bust,
+        "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(feedObj.url) + "&_cb=" + bust,
+        "https://corsproxy.io/?" + encodeURIComponent(feedObj.url)
+      ];
+
+      for (const proxyUrl of proxies) {
+        try {
+          const res = await fetch(proxyUrl, { cache: "no-store" });
+          if (!res.ok) continue;
+          const xmlText = await res.text();
+          const items = parseBbcXml(xmlText, feedObj.label);
+          if (items.length) return items;
+        } catch (_) {}
+      }
+
+      // Backup fallback via rss2json if direct XML proxies are unreachable
+      const jsonRes = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedObj.url), { cache: "no-store" });
+      const data = await jsonRes.json();
+      if (data.status === "ok" && data.items && data.items.length) {
+        return data.items.map(it => {
+          const ts = it.pubDate ? Date.parse(it.pubDate) : 0;
+          return {
+            title: it.title.trim(),
+            link: it.link,
+            section: feedObj.label,
+            date: it.pubDate || "",
+            ts: isNaN(ts) ? 0 : ts
+          };
+        });
+      }
+      throw new Error("Unable to reach " + feedObj.label);
     }
 
     function renderNewsItems(items, fromCache) {
-      newsList.innerHTML = items.map(item => {
-        const parsedTitle = parseGoogleNewsTitle(item.title, item.source);
+      const mode = bbcFilter.value;
+      const filtered = mode === "all"
+        ? items
+        : items.filter(it => it.section === CONFIG.bbcFeeds[mode].label);
+
+      const visible = filtered.slice(0, CONFIG.newsMaxItems);
+      if (!visible.length) {
+        newsList.innerHTML = '<li class="feed-item">No headlines available for this filter.</li>';
+        return;
+      }
+
+      newsList.innerHTML = visible.map(item => {
         const relTime = formatRelativeTime(item.date);
-        const meta = parsedTitle.publisher + (relTime ? " · " + relTime : "");
+        const meta = item.section + (relTime ? " · " + relTime : "");
         return (
           '<li class="feed-item">' +
-            '<a href="' + item.link + '" target="_blank" rel="noopener">' + parsedTitle.headline + '</a>' +
+            '<a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a>' +
             '<div class="item-meta">' + meta + '</div>' +
           '</li>'
         );
@@ -537,76 +586,69 @@
       newsUpdated.textContent = (fromCache ? "Cached · " : "Updated ") + nowLabel;
     }
 
-    // Fetches live XML using a clean Google News URL (cache-busting only the proxy URL)
-    async function fetchLiveXmlViaProxy(proxyUrlBuilder) {
-      const cleanFeed = CONFIG.googleNewsFeedUrl;
-      const proxyUrl = proxyUrlBuilder(cleanFeed) + (proxyUrlBuilder(cleanFeed).includes("?") ? "&" : "?") + "_cb=" + Date.now();
-      const res = await fetch(proxyUrl, { cache: "no-store" });
-      if (!res.ok) throw new Error("Proxy HTTP " + res.status);
-      const xmlText = await res.text();
-      const items = parseRssXml(xmlText);
-      if (!items.length) throw new Error("Empty XML feed");
-      return items;
-    }
+    let latestMergedBbcItems = [];
 
-    async function loadGoogleNews() {
+    async function loadBbcNews() {
       refreshNewsBtn.disabled = true;
       newsUpdated.textContent = "Updating...";
 
-      // Ordered list of live XML CORS proxies (clean Google News URL preserved)
-      const xmlProxies = [
-        url => "https://corsproxy.io/?" + encodeURIComponent(url),
-        url => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
-        url => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
-      ];
+      try {
+        // Fetch both BBC Top Stories and BBC World News concurrently
+        const results = await Promise.allSettled([
+          fetchSingleBbcFeed(CONFIG.bbcFeeds.top),
+          fetchSingleBbcFeed(CONFIG.bbcFeeds.world)
+        ]);
 
-      for (const buildProxyUrl of xmlProxies) {
+        const combined = [];
+        results.forEach(r => {
+          if (r.status === "fulfilled" && Array.isArray(r.value)) {
+            combined.push(...r.value);
+          }
+        });
+
+        if (!combined.length) throw new Error("Both BBC feeds failed");
+
+        // Deduplicate by normalized headline title (keeping first/primary label) and sort newest-first
+        const seen = new Set();
+        const deduped = [];
+        combined
+          .sort((a, b) => b.ts - a.ts)
+          .forEach(item => {
+            const key = item.title.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              deduped.push(item);
+            }
+          });
+
+        latestMergedBbcItems = deduped;
+        renderNewsItems(latestMergedBbcItems, false);
+        try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(latestMergedBbcItems)); } catch (_) {}
+      } catch (err) {
         try {
-          const items = await fetchLiveXmlViaProxy(buildProxyUrl);
-          renderNewsItems(items, false);
-          try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(items)); } catch (_) {}
-          refreshNewsBtn.disabled = false;
-          return;
+          const cached = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY));
+          if (cached && cached.length) {
+            latestMergedBbcItems = cached;
+            renderNewsItems(latestMergedBbcItems, true);
+            refreshNewsBtn.disabled = false;
+            return;
+          }
         } catch (_) {}
+        newsUpdated.textContent = "Error";
+        newsList.innerHTML = '<li class="feed-item">Unable to load BBC News right now. Click Refresh to retry.</li>';
       }
 
-      // Final fallback: rss2json (if all live XML proxies are temporarily unreachable)
-      try {
-        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(CONFIG.googleNewsFeedUrl), { cache: "no-store" });
-        const data = await res.json();
-        if (data.status === "ok" && data.items && data.items.length) {
-          const items = data.items.slice(0, CONFIG.newsMaxItems).map(it => ({
-            title: it.title,
-            link: it.link,
-            source: it.author || "",
-            date: it.pubDate
-          }));
-          renderNewsItems(items, false);
-          try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(items)); } catch (_) {}
-          refreshNewsBtn.disabled = false;
-          return;
-        }
-      } catch (_) {}
-
-      // Offline / error fallback to last successful localStorage snapshot
-      try {
-        const cached = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY));
-        if (cached && cached.length) {
-          renderNewsItems(cached, true);
-          refreshNewsBtn.disabled = false;
-          return;
-        }
-      } catch (_) {}
-
-      newsUpdated.textContent = "Error";
-      newsList.innerHTML = '<li class="feed-item">Unable to load Google News right now. Click Refresh to retry.</li>';
       refreshNewsBtn.disabled = false;
     }
 
-    // Initial load, manual refresh button, and 15-minute automatic refresh timer
-    refreshNewsBtn.addEventListener("click", loadGoogleNews);
-    loadGoogleNews();
-    setInterval(loadGoogleNews, CONFIG.newsRefreshMs);
+    // Event listeners: filter dropdown, manual refresh button, and 15-minute auto-refresh timer
+    bbcFilter.addEventListener("change", () => {
+      if (latestMergedBbcItems.length) renderNewsItems(latestMergedBbcItems, false);
+    });
+    refreshNewsBtn.addEventListener("click", loadBbcNews);
+
+    loadBbcNews();
+    setInterval(loadBbcNews, CONFIG.newsRefreshMs);
   </script>
 </body>
 </html>
