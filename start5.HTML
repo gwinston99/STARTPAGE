@@ -9,14 +9,14 @@
        1. THEME VARIABLES & BASE RESET
        ========================================================================== */
     :root {
-      --bg: #0f1115;          /* Main page background */
-      --card: #181b22;        /* Card container background */
-      --card-border: #262b36; /* Subtle card border */
-      --text: #e6e9ef;        /* Primary text color */
-      --muted: #8b949e;       /* Secondary / label text color */
-      --accent: #4f8cff;      /* Highlight / rain chance / active border */
-      --flip-bg: #222630;     /* Flip clock tile background */
-      --flip-line: #111318;   /* Center hinge line on flip clock tiles */
+      --bg: #0a1628;          /* Deep midnight navy page background */
+      --card: #112240;        /* Rich dark blue card container background */
+      --card-border: #1e3a5f; /* Medium-dark steel blue border */
+      --text: #e6f1ff;        /* Crisp ice-white primary text */
+      --muted: #88a4c7;       /* Soft slate blue secondary text */
+      --accent: #3b82f6;      /* Bright medium blue highlight / hover / rain chance */
+      --flip-bg: #172e52;     /* Medium-dark blue flip clock tile & quick-link pill background */
+      --flip-line: #07101d;   /* Deep navy center hinge seam on flip clock tiles */
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -53,14 +53,15 @@
     .flip-clock { display: flex; align-items: center; gap: 8px; }
     .flip-unit {
       position: relative;
-      background: var(--flip-bg);
-      border: 1px solid #303644;
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #2b2b2b;
       border-radius: 10px;
       padding: 10px 14px;
       font-size: 2.3rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
       user-select: none;
     }
     /* Simulated mechanical split-flap seam */
@@ -69,7 +70,7 @@
       position: absolute;
       left: 0; right: 0; top: 50%;
       height: 2px;
-      background: var(--flip-line);
+      background: #1a1a1a;
     }
     .flip-sep { font-size: 2rem; font-weight: 700; color: var(--muted); }
     .ampm {
@@ -199,12 +200,12 @@
     .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
     /* Dark-mode CSS inversion filter for Google Calendar iframe */
-    .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #14171d; }
+    .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #0d1b33; }
     .calendar-wrap iframe {
       width: 100%;
       height: 100%;
       border: 0;
-      filter: invert(0.89) hue-rotate(180deg) contrast(0.95);
+      filter: invert(0.89) hue-rotate(195deg) contrast(0.95);
     }
 
     /* Scrollable Breaking News Headline List */
@@ -258,6 +259,8 @@
         <a href="https://play.google.com/books">Play Books</a>
         <a href="https://news.google.com">Google News</a>
         <a href="https://www.nytimes.com">NYTimes</a>
+        <a href="https://www.joyoforganics.com/wp-login.php?redirect_to=https%3A%2F%2Fjoyoforganics.com%2Fwp-admin%2F&reauth=1">Joy of Organics</a>
+        <a href="https://github.com/">GitHub</a>
       </div>
     </div>
   </div>
