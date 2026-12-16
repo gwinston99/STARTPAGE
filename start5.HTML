@@ -177,12 +177,12 @@
     .day-lo { color: var(--muted); margin-left: 4px; }
 
     /* ==========================================================================
-       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + BBC WORLD & TOP NEWS
+       4. MAIN WORKSPACE: GOOGLE CALENDAR AGENDA + BREAKING & WORLD NEWS
        ========================================================================== */
     .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
     @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
 
-    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
     .section-header h2 { font-size: 1rem; font-weight: 600; }
     .news-controls { display: flex; align-items: center; gap: 8px; }
     .news-status { font-size: 0.78rem; color: var(--muted); }
@@ -207,7 +207,7 @@
       filter: invert(0.89) hue-rotate(180deg) contrast(0.95);
     }
 
-    /* Scrollable BBC News Headline List */
+    /* Scrollable Breaking News Headline List */
     .feed-list {
       list-style: none;
       display: flex;
@@ -257,6 +257,7 @@
         <a href="https://drive.google.com">Drive</a>
         <a href="https://play.google.com/books">Play Books</a>
         <a href="https://news.google.com">Google News</a>
+        <a href="https://www.nytimes.com">NYTimes</a>
       </div>
     </div>
   </div>
@@ -287,7 +288,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + BBC World & Top News -->
+  <!-- BOTTOM ROW: Multi-Calendar Google Agenda + Breaking & World News -->
   <div class="main-grid">
     <div class="card">
       <div class="section-header">
@@ -295,7 +296,7 @@
         <a href="https://calendar.google.com" style="font-size: 0.8rem; color: var(--accent); text-decoration: none;">Open Full Calendar</a>
       </div>
       <div class="calendar-wrap">
-        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars (Family calendar omitted) -->
+        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars -->
         <iframe
           src="https://calendar.google.com/calendar/embed?wkst=1&ctz=America%2FNew_York&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA&src=Z3dpbnN0b245OUBnbWFpbC5jb20&src=MDI4NWI4YzdjYjk1YTcyNzFjNzI1ODA4NzUwYzZlMWJkMGExY2U3NDRlNWQ5NjNiYjFlOTBiZGVmMjg4NmRkZEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&src=am95ZGVzaWduc3Bvb2xzQGdtYWlsLmNvbQ&src=am95bXNob3BAZ21haWwuY29t&src=dGhlam95b2Zvcmdhbmljc0BnbWFpbC5jb20&color=%23d50000&color=%23d50000&color=%23039be5&color=%23039be5&color=%23039be5"
           scrolling="no">
@@ -305,39 +306,55 @@
 
     <div class="card">
       <div class="section-header">
-        <h2>BBC Breaking & World News</h2>
+        <h2>Breaking &amp; World News</h2>
         <div class="news-controls">
-          <select id="bbcFilter" class="news-select" title="Choose BBC feed">
-            <option value="all">Top + World (Combined)</option>
-            <option value="top">BBC Top Stories</option>
-            <option value="world">BBC World News</option>
+          <select id="newsFilter" class="news-select" title="Filter breaking news source">
+            <option value="all">All Sources (Combined)</option>
+            <option value="bbcTop">BBC Top Stories</option>
+            <option value="bbcWorld">BBC World News</option>
+            <option value="npr">NPR News</option>
+            <option value="bleeping">BleepingComputer</option>
           </select>
           <span class="news-status" id="newsUpdated">Updating...</span>
           <button type="button" class="refresh-btn" id="refreshNewsBtn" title="Refresh headlines now">↻ Refresh</button>
         </div>
       </div>
       <ul class="feed-list" id="newsList">
-        <li class="feed-item">Loading BBC World & Top News...</li>
+        <li class="feed-item">Loading BBC, NPR &amp; BleepingComputer headlines...</li>
       </ul>
     </div>
   </div>
 
   <script>
     /* ==========================================================================
-       USER CONFIGURATION (Edit coordinates, units, or BBC refresh interval here)
+       USER CONFIGURATION (Edit coordinates, units, or news refresh interval here)
        ========================================================================== */
     const CONFIG = {
       latitude: 26.1224,             // Fort Lauderdale, FL latitude
       longitude: -80.1373,           // Fort Lauderdale, FL longitude
       cityLabel: "Fort Lauderdale, FL",
       tempUnit: "fahrenheit",        // "fahrenheit" or "celsius"
-      bbcFeeds: {
-        top: { label: "BBC Top Stories", url: "https://feeds.bbci.co.uk/news/rss.xml" },
-        world: { label: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" }
+      newsFeeds: {
+        bbcTop: { label: "BBC Top Stories", url: "https://feeds.bbci.co.uk/news/rss.xml" },
+        bbcWorld: { label: "BBC World News", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+        npr: { label: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" },
+        bleeping: { label: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/" }
       },
-      newsRefreshMs: 15 * 60 * 1000, // Auto-refresh BBC headlines every 15 minutes
-      newsMaxItems: 18               // Number of breaking headlines to display
+      newsRefreshMs: 15 * 60 * 1000, // Auto-refresh breaking headlines every 15 minutes
+      newsMaxItems: 22               // Number of breaking headlines to display
     };
+
+    /* ==========================================================================
+       HELPER: SAFE HTML ESCAPING
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     /* ==========================================================================
        MODULE 1: FLIP CLOCK & DATE DISPLAY
@@ -457,14 +474,14 @@
       const CACHE_KEY = "startpage_weather_cache_v1";
       const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.latitude +
         "&longitude=" + CONFIG.longitude +
-        "¤t=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
         "&hourly=temperature_2m,weather_code,precipitation_probability" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
         "&temperature_unit=" + CONFIG.tempUnit +
         "&wind_speed_unit=mph&timezone=auto&forecast_days=5";
 
       try {
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         renderWeather(data);
@@ -485,19 +502,19 @@
     setInterval(loadWeather, 30 * 60 * 1000); // Refresh weather every 30 minutes
 
     /* ==========================================================================
-       MODULE 3: BBC WORLD & TOP NEWS (Auto-Refreshes Every 15 Minutes)
+       MODULE 3: MERGED BREAKING & WORLD NEWS (BBC + NPR + BleepingComputer)
        ========================================================================== */
     const newsList = document.getElementById("newsList");
     const newsUpdated = document.getElementById("newsUpdated");
     const refreshNewsBtn = document.getElementById("refreshNewsBtn");
-    const bbcFilter = document.getElementById("bbcFilter");
-    const NEWS_CACHE_KEY = "startpage_bbc_cache_v1";
+    const newsFilter = document.getElementById("newsFilter");
+    const NEWS_CACHE_KEY = "startpage_breaking_news_cache_v3";
 
     // Formats publication time into a clean relative label (e.g., "6m ago", "2h ago")
     function formatRelativeTime(dateStr) {
       if (!dateStr) return "";
       const parsed = new Date(dateStr);
-      if (isNaN(parsed)) return "";
+      if (isNaN(parsed.getTime())) return "";
       const diffMins = Math.max(1, Math.round((Date.now() - parsed.getTime()) / 60000));
       if (diffMins < 60) return diffMins + "m ago";
       const diffHrs = Math.round(diffMins / 60);
@@ -505,16 +522,18 @@
       return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     }
 
-    // Parses raw BBC RSS XML into normalized headline objects with timestamps
-    function parseBbcXml(xmlText, sectionLabel) {
+    // Parses raw RSS/Atom XML into normalized headline objects with timestamps
+    function parseFeedXml(xmlText, sectionLabel) {
       const doc = new DOMParser().parseFromString(xmlText, "text/xml");
       if (doc.querySelector("parsererror")) return [];
-      return Array.from(doc.querySelectorAll("item")).map(n => {
-        const pubDate = (n.querySelector("pubDate")?.textContent || "").trim();
+      return Array.from(doc.querySelectorAll("item, entry")).map(n => {
+        const pubDate = (n.querySelector("pubDate, published, updated")?.textContent || "").trim();
         const ts = pubDate ? Date.parse(pubDate) : 0;
+        const linkEl = n.querySelector("link");
+        const link = linkEl ? (linkEl.getAttribute("href") || linkEl.textContent || "#").trim() : "#";
         return {
           title: (n.querySelector("title")?.textContent || "Untitled").trim(),
-          link: (n.querySelector("link")?.textContent || "#").trim(),
+          link: link,
           section: sectionLabel,
           date: pubDate,
           ts: isNaN(ts) ? 0 : ts
@@ -522,8 +541,8 @@
       });
     }
 
-    // Fetches a single BBC XML feed using direct CORS proxies with cache-busting
-    async function fetchSingleBbcFeed(feedObj) {
+    // Fetches a single feed using direct CORS proxies with 8s timeouts + rss2json fallback
+    async function fetchSingleFeed(feedObj) {
       const bust = Date.now();
       const proxies = [
         "https://api.allorigins.win/raw?url=" + encodeURIComponent(feedObj.url) + "&_cb=" + bust,
@@ -533,23 +552,27 @@
 
       for (const proxyUrl of proxies) {
         try {
-          const res = await fetch(proxyUrl, { cache: "no-store" });
+          const res = await fetch(proxyUrl, { cache: "no-store", signal: AbortSignal.timeout(8000) });
           if (!res.ok) continue;
           const xmlText = await res.text();
-          const items = parseBbcXml(xmlText, feedObj.label);
+          const items = parseFeedXml(xmlText, feedObj.label);
           if (items.length) return items;
         } catch (_) {}
       }
 
-      // Backup fallback via rss2json if direct XML proxies are unreachable
-      const jsonRes = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedObj.url), { cache: "no-store" });
+      // Fallback via rss2json if direct XML proxies are unreachable
+      const jsonRes = await fetch(
+        "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedObj.url),
+        { cache: "no-store", signal: AbortSignal.timeout(8000) }
+      );
+      if (!jsonRes.ok) throw new Error("Fallback HTTP " + jsonRes.status);
       const data = await jsonRes.json();
-      if (data.status === "ok" && data.items && data.items.length) {
+      if (data.status === "ok" && Array.isArray(data.items) && data.items.length) {
         return data.items.map(it => {
           const ts = it.pubDate ? Date.parse(it.pubDate) : 0;
           return {
-            title: it.title.trim(),
-            link: it.link,
+            title: String(it.title || "Untitled").trim(),
+            link: String(it.link || "#").trim(),
             section: feedObj.label,
             date: it.pubDate || "",
             ts: isNaN(ts) ? 0 : ts
@@ -560,10 +583,10 @@
     }
 
     function renderNewsItems(items, fromCache) {
-      const mode = bbcFilter.value;
+      const mode = newsFilter.value;
       const filtered = mode === "all"
         ? items
-        : items.filter(it => it.section === CONFIG.bbcFeeds[mode].label);
+        : items.filter(it => it.section === CONFIG.newsFeeds[mode].label);
 
       const visible = filtered.slice(0, CONFIG.newsMaxItems);
       if (!visible.length) {
@@ -573,10 +596,11 @@
 
       newsList.innerHTML = visible.map(item => {
         const relTime = formatRelativeTime(item.date);
-        const meta = item.section + (relTime ? " · " + relTime : "");
+        const meta = escapeHtml(item.section) + (relTime ? " · " + escapeHtml(relTime) : "");
+        const safeHref = /^https?:\/\//i.test(item.link) ? escapeHtml(item.link) : "#";
         return (
           '<li class="feed-item">' +
-            '<a href="' + item.link + '" target="_blank" rel="noopener">' + item.title + '</a>' +
+            '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + '</a>' +
             '<div class="item-meta">' + meta + '</div>' +
           '</li>'
         );
@@ -586,18 +610,16 @@
       newsUpdated.textContent = (fromCache ? "Cached · " : "Updated ") + nowLabel;
     }
 
-    let latestMergedBbcItems = [];
+    let latestMergedNewsItems = [];
 
-    async function loadBbcNews() {
+    async function loadBreakingNews() {
       refreshNewsBtn.disabled = true;
       newsUpdated.textContent = "Updating...";
 
       try {
-        // Fetch both BBC Top Stories and BBC World News concurrently
-        const results = await Promise.allSettled([
-          fetchSingleBbcFeed(CONFIG.bbcFeeds.top),
-          fetchSingleBbcFeed(CONFIG.bbcFeeds.world)
-        ]);
+        // Fetch BBC Top Stories, BBC World News, NPR News, and BleepingComputer concurrently
+        const feedEntries = Object.values(CONFIG.newsFeeds);
+        const results = await Promise.allSettled(feedEntries.map(f => fetchSingleFeed(f)));
 
         const combined = [];
         results.forEach(r => {
@@ -606,9 +628,9 @@
           }
         });
 
-        if (!combined.length) throw new Error("Both BBC feeds failed");
+        if (!combined.length) throw new Error("All news feeds failed");
 
-        // Deduplicate by normalized headline title (keeping first/primary label) and sort newest-first
+        // Deduplicate by normalized headline title and sort strictly newest-first
         const seen = new Set();
         const deduped = [];
         combined
@@ -621,34 +643,34 @@
             }
           });
 
-        latestMergedBbcItems = deduped;
-        renderNewsItems(latestMergedBbcItems, false);
-        try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(latestMergedBbcItems)); } catch (_) {}
+        latestMergedNewsItems = deduped;
+        renderNewsItems(latestMergedNewsItems, false);
+        try { localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(latestMergedNewsItems)); } catch (_) {}
       } catch (err) {
         try {
           const cached = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY));
           if (cached && cached.length) {
-            latestMergedBbcItems = cached;
-            renderNewsItems(latestMergedBbcItems, true);
+            latestMergedNewsItems = cached;
+            renderNewsItems(latestMergedNewsItems, true);
             refreshNewsBtn.disabled = false;
             return;
           }
         } catch (_) {}
         newsUpdated.textContent = "Error";
-        newsList.innerHTML = '<li class="feed-item">Unable to load BBC News right now. Click Refresh to retry.</li>';
+        newsList.innerHTML = '<li class="feed-item">Unable to load news feeds right now. Click Refresh to retry.</li>';
       }
 
       refreshNewsBtn.disabled = false;
     }
 
     // Event listeners: filter dropdown, manual refresh button, and 15-minute auto-refresh timer
-    bbcFilter.addEventListener("change", () => {
-      if (latestMergedBbcItems.length) renderNewsItems(latestMergedBbcItems, false);
+    newsFilter.addEventListener("change", () => {
+      if (latestMergedNewsItems.length) renderNewsItems(latestMergedNewsItems, false);
     });
-    refreshNewsBtn.addEventListener("click", loadBbcNews);
+    refreshNewsBtn.addEventListener("click", loadBreakingNews);
 
-    loadBbcNews();
-    setInterval(loadBbcNews, CONFIG.newsRefreshMs);
+    loadBreakingNews();
+    setInterval(loadBreakingNews, CONFIG.newsRefreshMs);
   </script>
 </body>
 </html>
