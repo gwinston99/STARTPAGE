@@ -23,7 +23,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 24px;
+      padding: 0 24px 24px;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -39,15 +39,20 @@
     }
 
     /* ==========================================================================
-       2. TOP BAR: FLIP CLOCK + DUCKDUCKGO SEARCH & QUICK LINKS
+       2. STICKY FLIP CLOCK HEADER + SCROLLING SEARCH & QUICK LINKS
        ========================================================================== */
-    .top-bar {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 20px;
-      align-items: center;
+    .sticky-clock-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      margin: 0 -24px;
+      padding: 16px 24px 14px;
+      border-bottom: 1px solid var(--card-border);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      justify-content: center;
     }
-    @media (max-width: 960px) { .top-bar { grid-template-columns: 1fr; } }
 
     .clock-card { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .flip-clock { display: flex; align-items: center; gap: 8px; }
@@ -231,8 +236,8 @@
 </head>
 <body>
 
-  <!-- TOP ROW: Flip Clock + DuckDuckGo Search & Quick Links -->
-  <div class="top-bar">
+  <!-- STICKY HEADER: Only the Flip Clock stays pinned at the top -->
+  <header class="sticky-clock-bar">
     <div class="card clock-card">
       <div class="flip-clock">
         <div class="flip-unit" id="hours">12</div>
@@ -244,25 +249,26 @@
       </div>
       <div class="date-line" id="dateLine">Loading date...</div>
     </div>
+  </header>
 
-    <div class="card center-card">
-      <form class="search-form" action="https://duckduckgo.com/" method="get">
-        <input type="text" name="q" placeholder="Search DuckDuckGo..." autofocus />
-      </form>
-      <!-- Quick-Launch Shortcut Buttons -->
-      <div class="quick-links">
-        <a href="https://mail.google.com">Gmail</a>
-        <a href="https://calendar.google.com">Calendar</a>
-        <a href="https://feedly.com">Feedly</a>
-        <a href="https://music.youtube.com">YouTube Music</a>
-        <a href="https://drive.google.com">Drive</a>
-        <a href="https://play.google.com/books">Play Books</a>
-        <a href="https://news.google.com">Google News</a>
-        <a href="https://www.nytimes.com">NYTimes</a>
-        <a href="https://www.joyoforganics.com/wp-login.php?redirect_to=https%3A%2F%2Fjoyoforganics.com%2Fwp-admin%2F&reauth=1">Joy of Organics</a>
-        <a href="https://github.com/">GitHub</a>
-        <a href="https://www.instagram.com/">Instagram</a>
-      </div>
+  <!-- SCROLLING SECTION: DuckDuckGo Search & Quick Links -->
+  <div class="card center-card">
+    <form class="search-form" action="https://duckduckgo.com/" method="get">
+      <input type="text" name="q" placeholder="Search DuckDuckGo..." autofocus />
+    </form>
+    <!-- Quick-Launch Shortcut Buttons -->
+    <div class="quick-links">
+      <a href="https://mail.google.com">Gmail</a>
+      <a href="https://calendar.google.com">Calendar</a>
+      <a href="https://feedly.com">Feedly</a>
+      <a href="https://music.youtube.com">YouTube Music</a>
+      <a href="https://drive.google.com">Drive</a>
+      <a href="https://play.google.com/books">Play Books</a>
+      <a href="https://news.google.com">Google News</a>
+      <a href="https://www.nytimes.com">NYTimes</a>
+      <a href="https://www.joyoforganics.com/wp-login.php?redirect_to=https%3A%2F%2Fjoyoforganics.com%2Fwp-admin%2F&reauth=1">Joy of Organics</a>
+      <a href="https://github.com/">GitHub</a>
+      <a href="https://www.instagram.com/">Instagram</a>
     </div>
   </div>
 
