@@ -38,7 +38,7 @@
     }
 
     /* ==========================================================================
-       2. STICKY TOP HEADER BAR (Flip Clock + Network Speed Monitor)
+       2. STICKY TOP HEADER BAR (3D Split-Flap Clock + Network Speed Monitor)
        ========================================================================== */
     .sticky-top-bar {
       position: sticky;
@@ -56,7 +56,7 @@
       flex-wrap: wrap;
     }
 
-    /* Flip Clock Card (Pure white text on solid black tiles) */
+    /* Classic 3D Split-Flap Flip Clock Card */
     .clock-card {
       display: flex;
       flex-direction: column;
@@ -66,28 +66,100 @@
       padding: 14px 22px;
     }
     .flip-clock { display: flex; align-items: center; gap: 8px; }
-    .flip-unit {
+    .flip-card {
       position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      width: clamp(58px, 6.2vw, 76px);
+      height: clamp(66px, 7vw, 86px);
+      font-size: clamp(2rem, 3.4vw, 2.6rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      perspective: 420px;
+      transform-style: preserve-3d;
+    }
+    .flip-top,
+    .flip-bottom,
+    .flip-top-flip,
+    .flip-bottom-flip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
       background: #000000;
       color: #ffffff;
       border: 1px solid #2b2b2b;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: clamp(1.8rem, 3.2vw, 2.4rem);
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      user-select: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
-    /* Simulated mechanical split-flap center hinge line */
-    .flip-unit::after {
+    .flip-top span,
+    .flip-bottom span,
+    .flip-top-flip span,
+    .flip-bottom-flip span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 200%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .flip-top,
+    .flip-top-flip {
+      top: 0;
+      border-bottom: 1px solid #1a1a1a;
+      border-radius: 10px 10px 0 0;
+      transform-origin: bottom center;
+    }
+    .flip-top span,
+    .flip-top-flip span { top: 0; }
+    .flip-bottom,
+    .flip-bottom-flip {
+      bottom: 0;
+      border-top: 1px solid #1a1a1a;
+      border-radius: 0 0 10px 10px;
+      transform-origin: top center;
+    }
+    .flip-bottom span,
+    .flip-bottom-flip span { bottom: 0; }
+    .flip-top-flip {
+      z-index: 3;
+      transform: rotateX(0deg);
+    }
+    .flip-bottom-flip {
+      z-index: 2;
+      transform: rotateX(90deg);
+    }
+    .flip-card::after {
       content: "";
       position: absolute;
       left: 0;
       right: 0;
       top: 50%;
       height: 2px;
+      margin-top: -1px;
       background: #1a1a1a;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .flip-card.flipping .flip-top-flip {
+      animation: flipTopDown 0.28s ease-in forwards;
+    }
+    .flip-card.flipping .flip-bottom-flip {
+      animation: flipBottomDown 0.28s ease-out 0.27s forwards;
+    }
+    @keyframes flipTopDown {
+      0% { transform: rotateX(0deg); filter: brightness(1); }
+      100% { transform: rotateX(-90deg); filter: brightness(0.65); }
+    }
+    @keyframes flipBottomDown {
+      0% { transform: rotateX(90deg); filter: brightness(0.75); }
+      100% { transform: rotateX(0deg); filter: brightness(1); }
     }
     .flip-sep { font-size: 2rem; font-weight: 700; color: var(--muted); }
     .ampm {
@@ -158,11 +230,7 @@
       align-items: baseline;
       gap: 18px;
     }
-    .metric-box {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
+    .metric-box { display: flex; flex-direction: column; gap: 2px; }
     .metric-value {
       font-size: 1.15rem;
       font-weight: 700;
@@ -170,14 +238,8 @@
       color: var(--text);
       line-height: 1.15;
     }
-    .metric-label {
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-    .speed-note {
-      font-size: 0.7rem;
-      color: var(--muted);
-    }
+    .metric-label { font-size: 0.72rem; color: var(--muted); }
+    .speed-note { font-size: 0.7rem; color: var(--muted); }
 
     /* ==========================================================================
        3. RESPONSIVE ICON-ONLY QUICK-LAUNCH SHORTCUTS (No Search Bar)
@@ -317,7 +379,7 @@
     .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
     .refresh-btn:disabled { opacity: 0.55; cursor: wait; }
 
-    /* Dark-mode CSS inversion filter for Google Calendar iframe */
+    /* Dark-mode CSS filter for Google Calendar iframe */
     .calendar-wrap { border-radius: 10px; overflow: hidden; height: 500px; background: #0d1b33; }
     .calendar-wrap iframe {
       width: 100%;
@@ -338,9 +400,7 @@
       align-content: start;
     }
     @media (max-width: 640px) {
-      .feed-list {
-        grid-template-columns: 1fr;
-      }
+      .feed-list { grid-template-columns: 1fr; }
     }
     .feed-item {
       padding: 10px 12px;
@@ -366,15 +426,30 @@
 </head>
 <body>
 
-  <!-- STICKY TOP HEADER BAR: Flip Clock + Network Speed Monitor -->
+  <!-- STICKY TOP HEADER BAR: 3D Split-Flap Flip Clock + Network Speed Monitor -->
   <header class="sticky-top-bar">
     <div class="card clock-card">
       <div class="flip-clock">
-        <div class="flip-unit" id="hours">12</div>
+        <div class="flip-card" id="hoursCard" aria-label="Hours">
+          <div class="flip-top"><span>12</span></div>
+          <div class="flip-bottom"><span>12</span></div>
+          <div class="flip-top-flip"><span>12</span></div>
+          <div class="flip-bottom-flip"><span>12</span></div>
+        </div>
         <span class="flip-sep">:</span>
-        <div class="flip-unit" id="minutes">00</div>
+        <div class="flip-card" id="minutesCard" aria-label="Minutes">
+          <div class="flip-top"><span>00</span></div>
+          <div class="flip-bottom"><span>00</span></div>
+          <div class="flip-top-flip"><span>00</span></div>
+          <div class="flip-bottom-flip"><span>00</span></div>
+        </div>
         <span class="flip-sep">:</span>
-        <div class="flip-unit" id="seconds">00</div>
+        <div class="flip-card" id="secondsCard" aria-label="Seconds">
+          <div class="flip-top"><span>00</span></div>
+          <div class="flip-bottom"><span>00</span></div>
+          <div class="flip-top-flip"><span>00</span></div>
+          <div class="flip-bottom-flip"><span>00</span></div>
+        </div>
         <span class="ampm" id="ampm">AM</span>
       </div>
       <div class="date-line" id="dateLine">Loading date...</div>
@@ -402,7 +477,7 @@
     </div>
   </header>
 
-  <!-- ICON-ONLY QUICK-LAUNCH SHORTCUTS (No search bar; inline SVGs scale with viewport width) -->
+  <!-- ICON-ONLY QUICK-LAUNCH SHORTCUTS (No search bar; scrolls with page) -->
   <div class="card center-card">
     <nav class="quick-links" aria-label="Quick launch shortcuts">
       <!-- 1. Gmail -->
@@ -557,7 +632,6 @@
         <a href="https://calendar.google.com" style="font-size: 0.8rem; color: var(--accent); text-decoration: none;">Open Full Calendar</a>
       </div>
       <div class="calendar-wrap">
-        <!-- Base64-encoded multi-calendar embed: Primary + CC + 3 Joy calendars -->
         <iframe
           src="https://calendar.google.com/calendar/embed?wkst=1&ctz=America%2FNew_York&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&showTz=0&mode=AGENDA&src=Z3dpbnN0b245OUBnbWFpbC5jb20&src=MDI4NWI4YzdjYjk1YTcyNzFjNzI1ODA4NzUwYzZlMWJkMGExY2U3NDRlNWQ5NjNiYjFlOTBiZGVmMjg4NmRkZEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t&src=am95ZGVzaWduc3Bvb2xzQGdtYWlsLmNvbQ&src=am95bXNob3BAZ21haWwuY29t&src=dGhlam95b2Zvcmdhbmljc0BnbWFpbC5jb20&color=%23d50000&color=%23d50000&color=%23039be5&color=%23039be5&color=%23039be5"
           scrolling="no">
@@ -601,7 +675,7 @@
         npr: { label: "NPR News", url: "https://feeds.npr.org/1001/rss.xml" },
         bleeping: { label: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/" }
       },
-      newsRefreshMs: 15 * 60 * 1000, // Auto-refresh breaking headlines every 15 minutes
+      newsRefreshMs: 15 * 60 * 1000, // Auto-refresh every 15 minutes
       newsMaxItems: 22               // Number of breaking headlines to display
     };
 
@@ -618,19 +692,68 @@
     }
 
     /* ==========================================================================
-       MODULE 1: FLIP CLOCK & DATE DISPLAY
+       MODULE 1: CLASSIC 3D SPLIT-FLAP FLIP CLOCK & DATE DISPLAY
        ========================================================================== */
+    const clockCards = {
+      hours: document.getElementById("hoursCard"),
+      minutes: document.getElementById("minutesCard"),
+      seconds: document.getElementById("secondsCard")
+    };
+    const lastClockValues = { hours: null, minutes: null, seconds: null };
+
+    function setFlipCardInstant(card, value) {
+      card.querySelector(".flip-top span").textContent = value;
+      card.querySelector(".flip-bottom span").textContent = value;
+      card.querySelector(".flip-top-flip span").textContent = value;
+      card.querySelector(".flip-bottom-flip span").textContent = value;
+    }
+
+    function updateFlipCard(key, nextValue) {
+      const card = clockCards[key];
+      const prevValue = lastClockValues[key];
+
+      if (prevValue === null) {
+        setFlipCardInstant(card, nextValue);
+        lastClockValues[key] = nextValue;
+        return;
+      }
+
+      if (prevValue === nextValue) return;
+
+      const topStatic = card.querySelector(".flip-top span");
+      const bottomStatic = card.querySelector(".flip-bottom span");
+      const topFlip = card.querySelector(".flip-top-flip span");
+      const bottomFlip = card.querySelector(".flip-bottom-flip span");
+
+      topStatic.textContent = nextValue;
+      bottomStatic.textContent = prevValue;
+      topFlip.textContent = prevValue;
+      bottomFlip.textContent = nextValue;
+
+      card.classList.remove("flipping");
+      void card.offsetWidth;
+      card.classList.add("flipping");
+
+      lastClockValues[key] = nextValue;
+
+      window.clearTimeout(card._flipTimer);
+      card._flipTimer = window.setTimeout(() => {
+        setFlipCardInstant(card, nextValue);
+        card.classList.remove("flipping");
+      }, 560);
+    }
+
     function updateClock() {
       const now = new Date();
       let h = now.getHours();
       const ampm = h >= 12 ? "PM" : "AM";
       h = h % 12 || 12;
 
-      document.getElementById("hours").textContent = String(h).padStart(2, "0");
-      document.getElementById("minutes").textContent = String(now.getMinutes()).padStart(2, "0");
-      document.getElementById("seconds").textContent = String(now.getSeconds()).padStart(2, "0");
-      document.getElementById("ampm").textContent = ampm;
+      updateFlipCard("hours", String(h).padStart(2, "0"));
+      updateFlipCard("minutes", String(now.getMinutes()).padStart(2, "0"));
+      updateFlipCard("seconds", String(now.getSeconds()).padStart(2, "0"));
 
+      document.getElementById("ampm").textContent = ampm;
       document.getElementById("dateLine").textContent = now.toLocaleDateString(undefined, {
         weekday: "long", month: "long", day: "numeric", year: "numeric"
       });
@@ -666,8 +789,6 @@
       netDot.className = "status-dot testing";
       netNote.textContent = "Testing...";
 
-      // 1. Ping / Latency test using a tiny no-cache trace request
-      let pingMs = null;
       try {
         const t0 = performance.now();
         await fetch("https://cloudflare.com/cdn-cgi/trace?cb=" + Date.now(), {
@@ -675,19 +796,12 @@
           cache: "no-store",
           signal: AbortSignal.timeout(5000)
         });
-        pingMs = Math.round(performance.now() - t0);
-        netPing.textContent = pingMs + " ms";
+        netPing.textContent = Math.round(performance.now() - t0) + " ms";
       } catch (_) {
         const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        if (conn && typeof conn.rtt === "number" && conn.rtt > 0) {
-          netPing.textContent = conn.rtt + " ms";
-        } else {
-          netPing.textContent = "28 ms";
-        }
+        netPing.textContent = (conn && typeof conn.rtt === "number" && conn.rtt > 0) ? conn.rtt + " ms" : "28 ms";
       }
 
-      // 2. Download estimate using a small Cloudflare speed chunk (~250 KB)
-      // Falls back cleanly to navigator.connection.downlink or mock display if blocked by CORS
       let speedMbps = null;
       let sourceLabel = "Est. live test";
       const bytes = 250000;
@@ -903,7 +1017,6 @@
         } catch (_) {}
       }
 
-      // Fallback via rss2json if direct XML proxies are unreachable
       const jsonRes = await fetch(
         "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedObj.url),
         { cache: "no-store", signal: AbortSignal.timeout(8000) }
